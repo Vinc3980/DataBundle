@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Network {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  color     String
+  logo      String?
+  createdAt DateTime @default(now())
+  bundles   Bundle[]
+}
+
+model Bundle {
+  id            String   @id @default(cuid())
+  networkId     String
+  network       Network  @relation(fields: [networkId], references: [id])
+  dataSize      String
+  validityDays  Int
+  costPrice     Float
+  sellPrice     Float
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  orders        Order[]
+
+  @@unique([networkId, dataSize])
+}
+
+model Order {
+  id               String   @id @default(cuid())
+  customerPhone    String
+  bundleId         String
+  bundle           Bundle   @relation(fields: [bundleId], references: [id])
+  userId           String?
+  status           String   @default("PENDING")
+  paymentReference String?  @unique
+  paymentMethod    String?
+  amount           Float
+  createdAt        DateTime @default(now())
+  fulfilledAt      DateTime?
+  updatedAt        DateTime @updatedAt
+
+  @@index([customerPhone])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model WalletTopUp {
+  id        String   @id @default(cuid())
+  amount    Float
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  phone     String?  @unique
+  name      String?
+  role      String   @default("CUSTOMER")
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  adminName String?
+  createdAt DateTime @default(now())
+
+  @@index([entity])
+  @@index([createdAt])
+}
